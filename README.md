@@ -14,6 +14,12 @@ bench get-app --branch main mes_integration https://github.com/yueweiit/deeplink
 bench install-app mes_integration
 ```
 
+### MES 销售订单驳回
+
+新增 `POST /api/method/mes_integration.api.reject_sales_order`，`data` 接收 `requestId`、`externalOrderId`（ERP 单号）、`orderNo`（CRM 号）和 `reason`。在目标站点将 `mes_api_user` 配置为专用 MES User 的准确用户名，使用该用户的 Token，按公司授予目标销售订单的读取、写入、取消权限。查询 `GET /api/method/mes_integration.api.get_sales_order_rejection_result?request_id=...` 要求同一用户及订单读取权限。取消成功先返回 `erpCancelled=true, crmNotified=false`。相同请求号只能重放相同内容。
+
+ERP 原生取消后自动复用 CRM `FINANCE_REJECTED`，通知成功后才允许 CRM R4 重审批建新单。本功能依赖同站点已安装并迁移 `crm_integration` 的 `CRM Order Rejection`、状态选项及 scheduler；MES App 本身仍可独立安装，未装 CRM 时仅此新功能明确拒绝。MES 内部撤销/生产处理由 MES 负责。完整报文、失败恢复和联调条件统一见根文档仓库 `docs/mes_integration/ERP-MES双向接口对接文档.md` 9.5 节，CRM App README 提供测试入口。
+
 ### Material Request 接口压测
 
 压测脚本位于 `scripts/benchmark_material_request_api.py`。建议在 ERP/Frappe 主机上直接访问本机地址，并先使用单并发建立不受网络和并发影响的基线。脚本只使用标准库，不会调用 MES/DLM 外部接口，但会创建并提交真实的 Material Request，请使用专用测试公司、物料和仓库。

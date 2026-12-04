@@ -14,6 +14,44 @@ BATCH_BIN_FIELDS = [
 ]
 
 
+def _validate_mes_rejection_api_user():
+    user = frappe.conf.get("mes_api_user")
+    header = (frappe.get_request_header("Authorization") or "").split(" ")
+    credentials = header[1].split(":") if len(header) == 2 and header[0].lower() == "token" else []
+    # Frappe validates the token. Also bind the key to the configured actor, even with a Desk session.
+    if (
+        not user
+        or user == "Guest"
+        or frappe.session.user != user
+        or len(credentials) != 2
+        or not all(credentials)
+        or frappe.get_request_header("Frappe-Authorization-Source") not in (None, "", "User")
+        or not frappe.db.exists("User", {"name": user, "enabled": 1, "api_key": credentials[0]})
+    ):
+        frappe.throw(frappe._("This endpoint requires the configured MES API user and its token."), frappe.PermissionError)
+
+
+def _mes_rejection_service():
+    _validate_mes_rejection_api_user()
+    if "crm_integration" not in frappe.get_installed_apps():
+        frappe.throw(frappe._("CRM integration is required to return a MES-rejected order."))
+    from crm_integration.crm_integration import order_rejection
+
+    return order_rejection
+
+
+@frappe.whitelist(methods=["POST"])
+def reject_sales_order(data=None):
+    """Accept a MES rejection and enqueue the existing CRM rejection event."""
+    return _mes_rejection_service().reject_from_mes(data)
+
+
+@frappe.whitelist(methods=["GET", "POST"])
+def get_sales_order_rejection_result(request_id=None):
+    """Separate ERP cancellation from CRM acknowledgement."""
+    return _mes_rejection_service().get_rejection_result(request_id)
+
+
 @frappe.whitelist(methods=["POST"])
 def create_stock_entry(data=None, stock_entry=None, submit=None):
     """Create a MES receipt; explicit submit=0 or review mode keeps a draft."""

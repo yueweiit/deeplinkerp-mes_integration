@@ -289,3 +289,8 @@ ERP / MES入库编号,ERP / MES Receipt No.
 "MES 入库审核单的物料明细不可增删或替换；请只修改数量和目标仓库","MES receipt lines cannot be added, removed or replaced; change only the quantity and target warehouse"
 "物料移动导出参数无效","Invalid Stock Entry export parameters"
 "Injection Molding Issuance","Injection Molding Issuance"
+CRM integration is required to return a MES-rejected order.,CRM integration is required to return a MES-rejected order.
+This endpoint requires the configured MES API user and its token.,This endpoint requires the configured MES API user and its token.
+Sales Order {0} does not exist.,Sales Order {0} does not exist.
+Cannot save a Stock Entry against cancelled Sales Order {0}.,Cannot save a Stock Entry against cancelled Sales Order {0}.
+The Sales Order changed while accepting the receipt. Query the order before retrying.,The Sales Order changed while accepting the receipt. Query the order before retrying.

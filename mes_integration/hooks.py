@@ -179,6 +179,7 @@ doc_events = {
 		"after_insert": "mes_integration.mes_integration.integration_log.log_inbound_material_request",
 	},
 	"Stock Entry": {
+		"before_validate": "mes_integration.mes_integration.stock_entry.validate_stock_entry_sales_order",
 		"validate": "mes_integration.mes_integration.stock_entry.validate_reviewed_mes_receipt_identity",
 		"on_submit": [
 			"mes_integration.mes_integration.integration_log.log_inbound_stock_entry",

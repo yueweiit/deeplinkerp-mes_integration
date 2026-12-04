@@ -532,6 +532,23 @@ def validate_reviewed_mes_receipt_identity(stock_entry, method=None):
                 frappe.throw(_("MES 入库审核单的物料明细不可增删或替换；请只修改数量和目标仓库"))
 
 
+def lock_receipt_sales_order(sales_order):
+    # A locking read sees a cancellation despite earlier reads in this request.
+    # The MES rejection also uses this row lock while checking linked stock.
+    docstatus = frappe.db.get_value("Sales Order", sales_order, "docstatus", for_update=True)
+    if docstatus is None:
+        frappe.throw(_("Sales Order {0} does not exist.").format(sales_order), frappe.DoesNotExistError)
+    if docstatus == 2:
+        throw_mes_receipt_identity_conflict(
+            _("Cannot save a Stock Entry against cancelled Sales Order {0}.").format(sales_order)
+        )
+
+
+def validate_stock_entry_sales_order(stock_entry, method=None):
+    if sales_order := stock_entry.get("custom_sales_order"):
+        lock_receipt_sales_order(sales_order)
+
+
 @frappe.whitelist(methods=["POST"])
 def create_draft_stock_entry_from_mes(data=None, stock_entry=None, submit=False):
     """
@@ -594,6 +611,19 @@ def create_draft_stock_entry_from_mes(data=None, stock_entry=None, submit=False)
     # The idempotency lock covers the lookup and insert. A plain exists() check
     # is not enough because two concurrent MES retries could both see no row.
     with lock_mes_receipt_idempotency(stock_entry_data.get("company"), receipt_no):
+        # The API has only read so far. Drop the read view before taking the order lock.
+        frappe.db.rollback()
+        lock_receipt_sales_order(sales_order_doc.name)
+        current_order = frappe.get_doc("Sales Order", sales_order_doc.name)
+        current_order.check_permission("read")
+        if (
+            current_order.company != sales_order_doc.company
+            or current_order.get("custom_crm_order_no") != sales_order_doc.get("custom_crm_order_no")
+        ):
+            throw_mes_receipt_identity_conflict(
+                _("The Sales Order changed while accepting the receipt. Query the order before retrying.")
+            )
+        sales_order_doc = current_order
         existing_stock_entry = get_existing_mes_receipt_stock_entry(
             stock_entry_data.get("company"),
             receipt_no,

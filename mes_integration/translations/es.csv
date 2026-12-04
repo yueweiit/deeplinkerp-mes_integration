@@ -405,3 +405,8 @@ ERP / MES入库编号,N.º de recepción ERP / MES
 "MES 入库审核单的来源信息不可修改；请只核对明细、数量和仓库","No se puede cambiar la información de origen de una recepción MES en revisión; revise únicamente sus líneas, cantidades y almacenes"
 "MES 入库审核单的物料明细不可增删或替换；请只修改数量和目标仓库","No se pueden añadir, eliminar ni sustituir líneas de una recepción MES en revisión; cambie solo la cantidad y el almacén de destino"
 "物料移动导出参数无效","Parámetros de exportación de movimientos de existencias no válidos"
+CRM integration is required to return a MES-rejected order.,Se requiere la integración CRM para devolver un pedido rechazado por MES.
+This endpoint requires the configured MES API user and its token.,Este punto de acceso requiere el usuario de API de MES configurado y su token.
+Sales Order {0} does not exist.,El pedido de venta {0} no existe.
+Cannot save a Stock Entry against cancelled Sales Order {0}.,No se puede guardar un movimiento de inventario para el pedido de venta cancelado {0}.
+The Sales Order changed while accepting the receipt. Query the order before retrying.,El pedido de venta cambió al recibir el ingreso. Consulte el pedido antes de volver a intentarlo.

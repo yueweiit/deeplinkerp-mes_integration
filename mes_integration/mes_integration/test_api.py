@@ -26,6 +26,56 @@ from mes_integration.mes_integration.stock_entry import (
 
 
 class TestMESAPIHTTPMethods(UnitTestCase):
+	def test_rejection_requires_mes_authentication_before_dispatch(self):
+		with patch.object(api, "_validate_mes_rejection_api_user",
+			side_effect=frappe.PermissionError), patch.object(frappe, "get_installed_apps") as installed:
+			for call in (lambda: api.reject_sales_order({}), lambda: api.get_sales_order_rejection_result("REQ")):
+				with self.assertRaises(frappe.PermissionError):
+					call()
+		installed.assert_not_called()
+
+	def test_rejection_requires_crm_app(self):
+		with patch.object(api, "_validate_mes_rejection_api_user"), patch.object(
+			frappe, "get_installed_apps", return_value=["frappe", "erpnext", "mes_integration"]
+		), self.assertRaises(frappe.ValidationError):
+			api.reject_sales_order({})
+
+	def test_rejection_binds_the_token_key_to_the_configured_user(self):
+		mes_user = "mes-rejection@example.invalid"
+		for label, configured, actor, header, source, owns_key, allowed in (
+			("configured MES user", mes_user, mes_user, "token qa-key:qa-secret", None, True, True),
+			("unconfigured", None, mes_user, "token qa-key:qa-secret", None, True, False),
+			("other user", mes_user, "other@example.invalid", "token qa-key:qa-secret", None, True, False),
+			("session alone", mes_user, mes_user, "", None, True, False),
+			("invalid header format", mes_user, mes_user, "token  qa-key:qa-secret", None, True, False),
+			("unrelated key", mes_user, mes_user, "token qa-key:qa-secret", None, False, False),
+			("other source", mes_user, mes_user, "token qa-key:qa-secret", "CRM Connector", True, False),
+		):
+			with (
+				self.subTest(case=label),
+				patch.dict(frappe.conf, {"mes_api_user": configured}),
+				patch.dict(frappe.session, {"user": actor}),
+				patch.object(frappe, "get_request_header", side_effect={"Authorization": header, "Frappe-Authorization-Source": source}.get),
+				patch.object(frappe.db, "exists", return_value=owns_key) as lookup,
+			):
+				if allowed:
+					api._validate_mes_rejection_api_user()
+					lookup.assert_called_once_with("User", {"name": mes_user, "enabled": 1, "api_key": "qa-key"})
+				else:
+					with self.assertRaises(frappe.PermissionError):
+						api._validate_mes_rejection_api_user()
+
+	def test_rejection_endpoints_forward_with_restricted_http_methods(self):
+		with patch.object(api, "_mes_rejection_service") as service:
+			api.reject_sales_order({"requestId": "REQ"})
+			service.return_value.reject_from_mes.assert_called_once_with({"requestId": "REQ"})
+			api.get_sales_order_rejection_result("REQ")
+			service.return_value.get_rejection_result.assert_called_once_with("REQ")
+		for method, allowed in ((api.reject_sales_order, ["POST"]), (api.get_sales_order_rejection_result, ["GET", "POST"])):
+			self.assertIn(method, frappe.whitelisted)
+			self.assertNotIn(method, frappe.guest_methods)
+			self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[method], allowed)
+
 	@patch(
 		"mes_integration.mes_integration.stock_entry.create_draft_stock_entry_from_mes"
 	)
