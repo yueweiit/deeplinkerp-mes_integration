@@ -14,25 +14,7 @@ BATCH_BIN_FIELDS = [
 ]
 
 
-def _validate_mes_rejection_api_user():
-    user = frappe.conf.get("mes_api_user")
-    header = (frappe.get_request_header("Authorization") or "").split(" ")
-    credentials = header[1].split(":") if len(header) == 2 and header[0].lower() == "token" else []
-    # Frappe validates the token. Also bind the key to the configured actor, even with a Desk session.
-    if (
-        not user
-        or user == "Guest"
-        or frappe.session.user != user
-        or len(credentials) != 2
-        or not all(credentials)
-        or frappe.get_request_header("Frappe-Authorization-Source") not in (None, "", "User")
-        or not frappe.db.exists("User", {"name": user, "enabled": 1, "api_key": credentials[0]})
-    ):
-        frappe.throw(frappe._("This endpoint requires the configured MES API user and its token."), frappe.PermissionError)
-
-
 def _mes_rejection_service():
-    _validate_mes_rejection_api_user()
     if "crm_integration" not in frappe.get_installed_apps():
         frappe.throw(frappe._("CRM integration is required to return a MES-rejected order."))
     from crm_integration.crm_integration import order_rejection

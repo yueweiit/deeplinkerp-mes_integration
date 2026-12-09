@@ -205,7 +205,6 @@ ERP / MES入库编号,ERP / MES入库编号
 "物料移动导出参数无效","物料移动导出参数无效"
 "Injection Molding Issuance","注塑发料"
 CRM integration is required to return a MES-rejected order.,退回 MES 驳回的订单需要安装 CRM 集成应用。
-This endpoint requires the configured MES API user and its token.,该接口要求使用已配置的 MES 专用账号及其 Token。
 Sales Order {0} does not exist.,销售订单 {0} 不存在。
 Cannot save a Stock Entry against cancelled Sales Order {0}.,销售订单 {0} 已取消，不能保存关联的物料移动。
 The Sales Order changed while accepting the receipt. Query the order before retrying.,接收入库时销售订单已变更，请查询订单后再重试。

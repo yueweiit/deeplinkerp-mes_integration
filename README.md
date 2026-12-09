@@ -16,7 +16,9 @@ bench install-app mes_integration
 
 ### MES 销售订单驳回
 
-新增 `POST /api/method/mes_integration.api.reject_sales_order`，`data` 接收 `requestId`、`externalOrderId`（ERP 单号）、`orderNo`（CRM 号）和 `reason`。在目标站点将 `mes_api_user` 配置为专用 MES User 的准确用户名，使用该用户的 Token，按公司授予目标销售订单的读取、写入、取消权限。查询 `GET /api/method/mes_integration.api.get_sales_order_rejection_result?request_id=...` 要求同一用户及订单读取权限。取消成功先返回 `erpCancelled=true, crmNotified=false`。相同请求号只能重放相同内容。
+`POST /api/method/mes_integration.api.reject_sales_order` 的 `data` 接收 `requestId`、`externalOrderId`（ERP 单号）、`orderNo`（CRM 号）和 `reason`。驳回和结果查询使用目标站点的 Frappe 标准鉴权，支持 ERP 账号的 API Token 或已登录会话。驳回要求调用账号具备目标销售订单的读取、写入和取消权限。查询 `GET /api/method/mes_integration.api.get_sales_order_rejection_result?request_id=...` 要求目标订单读取权限。取消成功先返回 `erpCancelled=true, crmNotified=false`。相同请求号只能重放相同内容。
+
+使用登录会话发起 POST 时，随会话 Cookie 提交 `X-Frappe-CSRF-Token`。A10 对不存在和当前账号不可见的记录返回同样的通用 404。
 
 ERP 原生取消后自动复用 CRM `FINANCE_REJECTED`，通知成功后才允许 CRM R4 重审批建新单。本功能依赖同站点已安装并迁移 `crm_integration` 的 `CRM Order Rejection`、状态选项及 scheduler；MES App 本身仍可独立安装，未装 CRM 时仅此新功能明确拒绝。MES 内部撤销/生产处理由 MES 负责。完整报文、失败恢复和联调条件统一见根文档仓库 `docs/mes_integration/ERP-MES双向接口对接文档.md` 9.5 节，CRM App README 提供测试入口。
 
